@@ -87,25 +87,79 @@ function createAlbumPageElements(songList)
     const pageLocation = document.getElementById('albums');
 
     let keyExtract = Object.keys(songList);
+
     for (let property of keyExtract) {
+        let index = keyExtract.indexOf(property);
+        let divElement = document.createElement('div');
+
         pageLocation.appendChild(document.createElement('br'));
         let buttonElement = document.createElement('button');
         buttonElement.textContent = property;
-        pageLocation.appendChild(buttonElement);
+        divElement.appendChild(buttonElement);        
+        
+        // create button alongside album name that will act as a dropdown menu for song lists using '-' and '+' symbols
+        let dropdownElement = document.createElement('span');
+        dropdownElement.id = 'dropdown' + index.toString();
+        dropdownElement.textContent = '+';
+        // this classlist addition helps because otherwise the leftmost button pushes the rightmost button downward when the text is longer
+        let list = dropdownElement.classList;
+        list.add("topOfDiv", "dropdown2");
+        // the intended logic is to run the function to hide the div containing the song list for a particular album
+        dropdownElement.onclick = function() {
+            hideAlbum(index.toString());
+        };
+        divElement.appendChild(dropdownElement);
+
+        pageLocation.appendChild(divElement);
+        // the parameter of -1 will allow the function to ignore an extra parameter usually used for starting the song in a shifted position
         buttonElement.onclick = function() {
-            playAlbum(property, songList);
+            playAlbum(property, songList, -1);
         };
         pageLocation.appendChild(document.createElement('br'));
+        let containerDivElement = document.createElement('div');
         for (let song of songList[property]) {
-            let albumElement = document.createElement('span');
-            //albumElement.id = songList[]
-            albumElement.textContent = song.name + ', ';
-            pageLocation.appendChild(albumElement);
+            // below logic creates paragraph tags for each song to display on the GUI
+            let albumElement = document.createElement('p');
+            albumElement.textContent = song.name;
+            albumElement.classList.add("pointer");
+            // this onlick will play the album in the ytplayer iframe at the specified SONG index.
+            let paramIndex = songList[property].indexOf(song);
+            albumElement.onclick = function() {
+                playAlbum(property, songList, paramIndex);
+            };
+            containerDivElement.appendChild(albumElement);
         }
+        containerDivElement.id = 'songs' + index.toString();
+        containerDivElement.style.display = 'none';
+        pageLocation.appendChild(containerDivElement);
     }
 }
 
-function playAlbum(albumString, songList)
+function hideAlbum(albumDivId)
+{
+    flipIcon('dropdown' + albumDivId);
+    let element = document.getElementById('songs' + albumDivId);
+    // either hide or show song list if it is currently hidden or not
+    if (element.style.display !== 'none') {
+        element.style.display = 'none';
+    } else {
+        element.style.display = 'block';
+    }
+}
+
+function flipIcon(iconId)
+{
+    let element = document.getElementById(iconId);
+    if (element.innerHTML == '+') {
+        element.innerHTML = '-';
+    } else {
+        element.innerHTML = '+';
+    }
+    
+        
+}
+
+function playAlbum(albumString, songList, optionalIndex)
 {
     // clear the main array so that choosing a new album will not include remnants of the previous one.
     originalOrder = [];
@@ -115,6 +169,15 @@ function playAlbum(albumString, songList)
     originalOrder = songList[albumString].map(song => song.id);
     // for a seamless transition, refresh the video player with new vids
     originalShuffle();
+
+    if(optionalIndex == -1) {
+        return;
+    } else {
+        document.getElementById('hello').innerHTML += 'playalbum ran with an index of: ' + optionalIndex;
+        // setting global index will allow shifted album starting points. -1 is required because 'incrementIndex()' increments globalIndex.
+        globalIndex = (optionalIndex -1);
+        incrementIndex();
+    }
 }
 
 // 2. This code loads the IFrame Player API code asynchronously.
